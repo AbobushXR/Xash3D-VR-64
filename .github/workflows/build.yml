@@ -76,6 +76,7 @@ jobs:
           git apply "$GITHUB_WORKSPACE/patches/0002-xash3d-gyro-default-on.patch"
           git apply "$GITHUB_WORKSPACE/patches/0007-vr-stereo-patch.patch"
           git apply "$GITHUB_WORKSPACE/patches/0008-vr-defaults-and-branding.patch"
+          git apply "$GITHUB_WORKSPACE/patches/0009-default-analog-touch.patch"
 
           RES=android/app/src/main/res
           cp "$GITHUB_WORKSPACE/icon/ic_launcher_mdpi.png"       "$RES/mipmap-mdpi/ic_launcher.png"
@@ -92,6 +93,9 @@ jobs:
 
           SRC=android/app/src/main
           cp "$GITHUB_WORKSPACE/overlay/HalfLifeDownloader.kt" "$SRC/java/su/xash/engine/util/HalfLifeDownloader.kt"
+          cp "$GITHUB_WORKSPACE/overlay/ControlsPrefs.kt" "$SRC/java/su/xash/engine/util/ControlsPrefs.kt"
+          cp "$GITHUB_WORKSPACE/overlay/ControlsDialog.kt" "$SRC/java/su/xash/engine/util/ControlsDialog.kt"
+          cp "$GITHUB_WORKSPACE/overlay/Game.kt" "$SRC/java/su/xash/engine/model/Game.kt"
           cp "$GITHUB_WORKSPACE/overlay/LibraryFragment.kt" "$SRC/java/su/xash/engine/ui/library/LibraryFragment.kt"
           cp "$GITHUB_WORKSPACE/overlay/menu_library.xml" "$SRC/res/menu/menu_library.xml"
           python3 "$GITHUB_WORKSPACE/patches/add_download_strings.py" "$SRC/res"

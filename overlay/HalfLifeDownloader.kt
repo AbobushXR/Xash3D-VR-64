@@ -77,6 +77,7 @@ object HalfLifeDownloader {
 
 			withContext(Dispatchers.Main) { onProgress(downloaded, total) }
 			unzip(tmp, targetDir)
+			ControlsPrefs.writeTouchConfig(context)
 		} finally {
 			conn?.disconnect()
 			if (tmp.exists()) tmp.delete()

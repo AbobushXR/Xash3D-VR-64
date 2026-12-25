@@ -4,6 +4,7 @@ import sys, os
 res = sys.argv[1]
 
 EN = '''
+	<string name="vr_controls">VR &amp; Controls</string>
 	<string name="download_half_life">Download Half-Life</string>
 	<string name="download_half_life_message">Half-Life itself is not included — use your own copy from Steam. Or download Valve\\'s free demos, they will be unpacked into the game data folder as the \\"valve\\" folder:</string>
 	<string name="downloading_half_life">Downloading Half-Life</string>
@@ -12,6 +13,7 @@ EN = '''
 '''
 
 RU = '''
+	<string name="vr_controls">VR и управление</string>
 	<string name="download_half_life">Скачать Half-Life</string>
 	<string name="download_half_life_message">Сама Half-Life не входит в приложение — нужна своя копия из Steam. Можно бесплатно скачать официальные демо-версии Valve, они распакуются в папку данных игры как папка \\"valve\\":</string>
 	<string name="downloading_half_life">Загрузка Half-Life</string>

@@ -28,6 +28,7 @@ import su.xash.engine.BuildConfig
 import su.xash.engine.R
 import su.xash.engine.adapters.GameAdapter
 import su.xash.engine.databinding.FragmentLibraryBinding
+import su.xash.engine.util.ControlsDialog
 import su.xash.engine.util.HalfLifeDownloader
 import su.xash.engine.util.Prefs
 import su.xash.engine.util.showDownloadProgressDialog
@@ -164,6 +165,10 @@ class LibraryFragment : Fragment(), MenuProvider {
 			}
 			R.id.action_download_halflife -> {
 				showHalfLifeDownloadDialog()
+				return true
+			}
+			R.id.action_controls -> {
+				ControlsDialog.show(requireContext()) { libraryViewModel.reloadGames() }
 				return true
 			}
 		}

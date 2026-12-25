@@ -1,0 +1,18 @@
+diff --git a/engine/client/input/in_touch.c b/engine/client/input/in_touch.c
+--- a/engine/client/input/in_touch.c
++++ b/engine/client/input/in_touch.c
+@@ -1300,7 +1300,13 @@ static void Touch_InitConfig( void )
+ 		Cbuf_AddTextf( "exec \"%s\"\n", touch_config_file.string );
+ 		Cbuf_Execute();
+ 	}
+-	else Touch_LoadDefaults_f();
++	else
++	{
++		// Xash3D VR: default layout is the analog joystick + buttons preset
++		Touch_LoadDefaults_f();
++		Cbuf_AddTextf( "exec \"%s\"\n", "touch_presets/analog.cfg" );
++		Cbuf_Execute();
++	}
+ 
+ 	Touch_InitEditor();
+ 	touch.joytexture = ref.dllFuncs.GL_LoadTexture( touch_joy_texture.string, NULL, 0, TF_NOMIPMAP );
