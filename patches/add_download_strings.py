@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+import sys, os
+
+res = sys.argv[1]
+
+EN = '''
+	<string name="download_half_life">Download Half-Life</string>
+	<string name="download_half_life_message">Half-Life itself is not included — use your own copy from Steam. Or download Valve\\'s free demos, they will be unpacked into the game data folder as the \\"valve\\" folder:</string>
+	<string name="downloading_half_life">Downloading Half-Life</string>
+	<string name="download_half_life_done_title">Half-Life downloaded</string>
+	<string name="download_half_life_done_message">%1$s unpacked to:\\n%2$s\\n\\nSelect it in the game list and launch. For the full game, copy your valve folder from Steam to the same place.</string>
+'''
+
+RU = '''
+	<string name="download_half_life">Скачать Half-Life</string>
+	<string name="download_half_life_message">Сама Half-Life не входит в приложение — нужна своя копия из Steam. Можно бесплатно скачать официальные демо-версии Valve, они распакуются в папку данных игры как папка \\"valve\\":</string>
+	<string name="downloading_half_life">Загрузка Half-Life</string>
+	<string name="download_half_life_done_title">Half-Life скачан</string>
+	<string name="download_half_life_done_message">%1$s распакован в:\\n%2$s\\n\\nВыбери игру в списке и запусти. Для полной версии скопируй свою папку valve из Steam туда же.</string>
+'''
+
+for rel, block in ((('values', 'strings.xml'), EN), (('values-ru', 'strings.xml'), RU)):
+    path = os.path.join(res, rel[0], rel[1])
+    text = open(path, encoding='utf-8').read()
+    if 'download_half_life' in text:
+        continue
+    idx = text.rfind('</resources>')
+    text = text[:idx] + block + text[idx:]
+    open(path, 'w', encoding='utf-8').write(text)
+    print('patched', path)

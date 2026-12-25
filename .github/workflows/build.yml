@@ -90,6 +90,12 @@ jobs:
           cp "$GITHUB_WORKSPACE/icon/ic_launcher_foreground_xxxhdpi.png" "$RES/mipmap-xxxhdpi/ic_launcher_foreground.png"
           cp "$GITHUB_WORKSPACE/patches/ic_launcher_background.xml" "$RES/values/ic_launcher_background.xml"
 
+          SRC=android/app/src/main
+          cp "$GITHUB_WORKSPACE/overlay/HalfLifeDownloader.kt" "$SRC/java/su/xash/engine/util/HalfLifeDownloader.kt"
+          cp "$GITHUB_WORKSPACE/overlay/LibraryFragment.kt" "$SRC/java/su/xash/engine/ui/library/LibraryFragment.kt"
+          cp "$GITHUB_WORKSPACE/overlay/menu_library.xml" "$SRC/res/menu/menu_library.xml"
+          python3 "$GITHUB_WORKSPACE/patches/add_download_strings.py" "$SRC/res"
+
           echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
 
       - name: Build Xash3D VR
@@ -117,12 +123,9 @@ jobs:
           BT="$ANDROID_SDK_ROOT/build-tools/${BUILD_TOOLS}"
           IN="src/android/app/build/outputs/apk/release/app-release-unsigned.apk"
           mkdir -p dist
-          keytool -genkeypair -keystore "$RUNNER_TEMP/xashvr.jks" -storepass xashvr64 -keypass xashvr64 \
-            -alias xashvr -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Xash3D VR 64, O=Xash3D, C=RU"
           "$BT/zipalign" -P 16 -f 4 "$IN" "$RUNNER_TEMP/engine-aligned.apk"
           "$BT/apksigner" sign \
-            --ks "$RUNNER_TEMP/xashvr.jks" \
+            --ks "$GITHUB_WORKSPACE/xashvr.jks" \
             --ks-pass pass:xashvr64 \
             --key-pass pass:xashvr64 \
             --ks-key-alias xashvr \
