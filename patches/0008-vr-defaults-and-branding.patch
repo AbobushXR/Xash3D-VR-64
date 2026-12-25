@@ -1,0 +1,23 @@
+diff --git a/android/app/src/main/res/values/strings.xml b/android/app/src/main/res/values/strings.xml
+--- a/android/app/src/main/res/values/strings.xml
++++ b/android/app/src/main/res/values/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-	<string name="app_name" translatable="false">Xash3D FWGS</string>
++	<string name="app_name" translatable="false">Xash3D VR</string>
+ 	<string name="library">Library</string>
+ 	<string name="dedicated_server">Dedicated</string>
+ 	<string name="app_settings">Settings</string>
+diff --git a/engine/client/cl_main.c b/engine/client/cl_main.c
+--- a/engine/client/cl_main.c
++++ b/engine/client/cl_main.c
+@@ -45,7 +45,7 @@ static CVAR_DEFINE_AUTO( cl_test_bandwidth, "1", FCVAR_ARCHIVE, "test network b
+ static CVAR_DEFINE_AUTO( cl_require_challenge_echo, "-1", FCVAR_ARCHIVE, "reject connect packets that don't echo challenge, protects against spoofed servers but breaks connection to old servers (-1 = engine default)" );
+ 
+ // VR stereo mode
+-CVAR_DEFINE_AUTO( vr_stereo, "0", FCVAR_ARCHIVE, "enable stereo rendering (split screen for left/right eye)" );
++CVAR_DEFINE_AUTO( vr_stereo, "1", FCVAR_ARCHIVE, "enable stereo rendering (split screen for left/right eye)" );
+ CVAR_DEFINE_AUTO( vr_ipd, "62", FCVAR_ARCHIVE, "interpupillary distance in mm (range 1-70, default 62)" );
+ CVAR_DEFINE_AUTO( vr_stereo_convergence, "32", FCVAR_ARCHIVE, "stereo convergence distance in world units (lower = stronger off-axis shift)" );
+ CVAR_DEFINE_AUTO( vr_fov_scale, "1.0", FCVAR_ARCHIVE, "per-eye FOV multiplier for stereo mode" );
