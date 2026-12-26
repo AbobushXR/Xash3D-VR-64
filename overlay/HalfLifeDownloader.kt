@@ -112,14 +112,13 @@ object HalfLifeDownloader {
 	) = withContext(Dispatchers.IO) {
 		targetDir.mkdirs()
 		val assetPath = "hl/$assetName"
-		val assetFd = context.assets.openFd(assetPath)
-		val total = assetFd.length.toInt()
+		val total = runCatching { context.assets.openFd(assetPath).use { it.length } }.getOrDefault(-1L)
 		var downloaded = 0L
 		var lastUpdate = 0L
 		onProgress(0, total)
 		val tmp = File(context.cacheDir, "hl_pack.zip")
 		FileOutputStream(tmp).use { out ->
-			assetFd.inputStream.use { input ->
+			context.assets.open(assetPath).use { input ->
 				val buf = ByteArray(64 * 1024)
 				while (true) {
 					val n = input.read(buf)
