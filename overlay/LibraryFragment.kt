@@ -259,12 +259,22 @@ class LibraryFragment : Fragment(), MenuProvider {
 		)
 	}
 
+	private var autoDownloadStarted = false
+
 	override fun onResume() {
 		super.onResume()
 
 		// Games could be added with a file manager
 		if (checkStoragePermissions()) {
 			libraryViewModel.reloadGames()
+			// Auto-download free Half-Life data if missing.
+			val valve = File(Prefs.getGamePath(requireContext()), "valve")
+			val hasData = valve.isDirectory && (File(valve, "gameinfo.txt").exists() || File(valve, "maps").exists())
+			if (!hasData && !autoDownloadStarted) {
+				autoDownloadStarted = true
+				val pack = HalfLifeDownloader.packs.first()
+				startHalfLifeDownload(pack)
+			}
 		}
 	}
 }

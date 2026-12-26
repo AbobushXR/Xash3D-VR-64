@@ -92,36 +92,34 @@ object ControlsPrefs {
 			appendLine("touch_aspectratio 0")
 			appendLine("touch_addbutton \"move\" \"gfx/touch/stick_ring\" \"_joy\" 0.060 0.600 0.240 0.920 255 255 255 200 2048 1")
 			appendLine("touch_addbutton \"look\" \"gfx/touch/stick_ring\" \"_look\" 0.700 0.600 0.880 0.920 255 255 255 200 0 1")
-			appendLine("touch_addbutton \"invprev\" \"gfx/touch/prev\" \"invprev\" 0.020 0.240 0.090 0.364444 255 255 255 200 0 1")
-			appendLine("touch_addbutton \"invnext\" \"gfx/touch/next\" \"invnext\" 0.105 0.240 0.175 0.364444 255 255 255 200 0 1")
-			appendLine("touch_addbutton \"reload\" \"gfx/touch/reload\" \"${b("reload")}\" 0.560 0.340 0.640 0.482222 255 255 255 200 0 1")
-			appendLine("touch_addbutton \"use\" \"gfx/touch/use\" \"${b("use")}\" 0.680 0.340 0.760 0.482222 255 255 255 200 0 1")
-			appendLine("touch_addbutton \"jump\" \"gfx/touch/jump\" \"${b("jump")}\" 0.915 0.640 0.990 0.773333 255 255 255 200 0 1")
-			appendLine("touch_addbutton \"attack\" \"gfx/touch/fire\" \"${b("attack")}\" 0.890 0.360 0.995 0.546667 255 255 255 200 0 1")
-			appendLine("touch_addbutton \"attack2\" \"gfx/touch/alt_fire\" \"${b("attack2")}\" 0.795 0.340 0.875 0.482222 255 255 255 200 0 1")
-			appendLine("touch_addbutton \"duck\" \"gfx/touch/crouch\" \"${b("duck")}\" 0.915 0.860 0.990 0.993333 255 255 255 200 0 1")
-			appendLine("touch_addbutton \"menu\" \"gfx/touch/menu\" \"${b("menu")}\" 0.020 0.020 0.090 0.144444 255 255 255 200 0 1")
-			appendLine("touch_addbutton \"edit\" \"gfx/touch/settings\" \"touch_enableedit\" 0.105 0.020 0.175 0.144444 255 255 255 200 32 1")
-			appendLine("touch_addbutton \"show_numbers\" \"gfx/touch/weapons\" \"exec touch_default/numbers.cfg\" 0.400 0.020 0.470 0.144444 255 255 255 200 0 1")
-			appendLine("touch_addbutton \"flashlight\" \"gfx/touch/flashlight\" \"${b("flashlight")}\" 0.915 0.020 0.985 0.144444 255 255 255 200 0 1")
-			appendLine("touch_addbutton \"loadquick\" \"gfx/touch/load\" \"loadquick\" 0.745 0.020 0.815 0.144444 255 255 255 200 16 1")
-			appendLine("touch_addbutton \"savequick\" \"gfx/touch/save\" \"savequick\" 0.830 0.020 0.900 0.144444 255 255 255 200 16 1")
+			appendLine("touch_addbutton \"reload\" \"gfx/touch/reload\" \"${b("reload")}\\" 0.560 0.340 0.640 0.482222 255 255 255 200 0 1")
+			appendLine("touch_addbutton \"use\" \"gfx/touch/use\" \"${b("use")}\\" 0.680 0.340 0.760 0.482222 255 255 255 200 0 1")
+			appendLine("touch_addbutton \"jump\" \"gfx/touch/jump\" \"${b("jump")}\\" 0.915 0.640 0.990 0.773333 255 255 255 200 0 1")
+			appendLine("touch_addbutton \"attack\" \"gfx/touch/fire\" \"${b("attack")}\\" 0.890 0.360 0.995 0.546667 255 255 255 200 0 1")
+			appendLine("touch_addbutton \"menu\" \"gfx/touch/menu\" \"${b("menu")}\\" 0.020 0.020 0.090 0.144444 255 255 255 200 0 1")
 			appendLine("touch_roundall")
 		}
 	}
 
 	fun writeTouchConfig(ctx: Context) {
 		val root = Prefs.getGamePath(ctx)
-		if (!root.isDirectory)
-			return
+		root.mkdirs()
 		val config = buildTouchConfig(ctx)
-		root.listFiles()?.filter { it.isDirectory }?.forEach { dir ->
-			if (File(dir, "liblist.gam").exists() || File(dir, "gameinfo.txt").exists()) {
+		val dirs = mutableListOf<File>()
+		if (root.isDirectory) dirs += root
+		root.listFiles()?.filter { it.isDirectory }?.forEach { dirs += it }
+		dirs.forEach { dir ->
+			if (dir == root || File(dir, "liblist.gam").exists() || File(dir, "gameinfo.txt").exists()) {
 				try {
 					File(dir, "touch.cfg").writeText(config)
 				} catch (_: Exception) {
 				}
 			}
+		}
+		// ensure valve gets it even before markers exist
+		val valve = File(root, "valve")
+		if (valve.exists() || valve.mkdirs()) {
+			try { File(valve, "touch.cfg").writeText(config) } catch (_: Exception) {}
 		}
 	}
 }
