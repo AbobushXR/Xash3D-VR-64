@@ -92,11 +92,11 @@ object ControlsPrefs {
 			appendLine("touch_aspectratio 0")
 			appendLine("touch_addbutton \"move\" \"gfx/touch/stick_ring\" \"_joy\" 0.060 0.600 0.240 0.920 255 255 255 200 2048 1")
 			appendLine("touch_addbutton \"look\" \"gfx/touch/stick_ring\" \"_look\" 0.700 0.600 0.880 0.920 255 255 255 200 0 1")
-			appendLine("touch_addbutton \"reload\" \"gfx/touch/reload\" \"${b("reload")}\\" 0.560 0.340 0.640 0.482222 255 255 255 200 0 1")
-			appendLine("touch_addbutton \"use\" \"gfx/touch/use\" \"${b("use")}\\" 0.680 0.340 0.760 0.482222 255 255 255 200 0 1")
-			appendLine("touch_addbutton \"jump\" \"gfx/touch/jump\" \"${b("jump")}\\" 0.915 0.640 0.990 0.773333 255 255 255 200 0 1")
-			appendLine("touch_addbutton \"attack\" \"gfx/touch/fire\" \"${b("attack")}\\" 0.890 0.360 0.995 0.546667 255 255 255 200 0 1")
-			appendLine("touch_addbutton \"menu\" \"gfx/touch/menu\" \"${b("menu")}\\" 0.020 0.020 0.090 0.144444 255 255 255 200 0 1")
+			appendLine("touch_addbutton \"reload\" \"gfx/touch/reload\" \"${b("reload")}\" 0.560 0.340 0.640 0.482222 255 255 255 200 0 1")
+			appendLine("touch_addbutton \"use\" \"gfx/touch/use\" \"${b("use")}\" 0.680 0.340 0.760 0.482222 255 255 255 200 0 1")
+			appendLine("touch_addbutton \"jump\" \"gfx/touch/jump\" \"${b("jump")}\" 0.915 0.640 0.990 0.773333 255 255 255 200 0 1")
+			appendLine("touch_addbutton \"attack\" \"gfx/touch/fire\" \"${b("attack")}\" 0.890 0.360 0.995 0.546667 255 255 255 200 0 1")
+			appendLine("touch_addbutton \"menu\" \"gfx/touch/menu\" \"${b("menu")}\" 0.020 0.020 0.090 0.144444 255 255 255 200 0 1")
 			appendLine("touch_roundall")
 		}
 	}
