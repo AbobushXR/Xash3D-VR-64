@@ -6,6 +6,11 @@
 		android:title="@string/download_half_life"
 		app:showAsAction="always" />
 	<item
+		android:id="@+id/action_import_archive"
+		android:icon="@android:drawable/stat_sys_download_done"
+		android:title="@string/import_archive"
+		app:showAsAction="always" />
+	<item
 		android:id="@+id/action_controls"
 		android:icon="@android:drawable/ic_menu_manage"
 		android:title="@string/vr_controls"

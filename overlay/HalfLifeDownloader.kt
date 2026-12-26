@@ -84,22 +84,73 @@ object HalfLifeDownloader {
 		}
 	}
 
+	// Extract a user-picked archive (zip with valve/ folder, or another port's APK).
+	suspend fun extractArchive(
+		context: Context,
+		uri: android.net.Uri,
+		targetDir: File,
+		onProgress: suspend (Long, Long) -> Unit,
+	) = withContext(Dispatchers.IO) {
+		targetDir.mkdirs()
+		val tmp = File(context.cacheDir, "hl_import.zip")
+
+		try {
+			val total = context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
+			val input = context.contentResolver.openInputStream(uri) ?: error("Cannot open file")
+			var done = 0L
+			var last = 0L
+
+			input.use { ins ->
+				FileOutputStream(tmp).use { out ->
+					val buf = ByteArray(64 * 1024)
+					while (true) {
+						val n = ins.read(buf)
+						if (n < 0) break
+						out.write(buf, 0, n)
+						done += n
+						val now = System.currentTimeMillis()
+						if (now - last > 200L) {
+							last = now
+							withContext(Dispatchers.Main) { onProgress(done, total) }
+						}
+					}
+				}
+			}
+
+			withContext(Dispatchers.Main) { onProgress(done, total) }
+			unzip(tmp, targetDir)
+			ControlsPrefs.writeTouchConfig(context)
+		} finally {
+			if (tmp.exists()) tmp.delete()
+		}
+	}
+
+	// Drop APK-only entries and the assets/ prefix when the archive is another port's APK.
 	private fun unzip(zip: File, targetDir: File) {
 		val targetPath = targetDir.canonicalPath + File.separator
+		val junkDirs = listOf("META-INF/", "res/", "lib/", "kotlin/", "org/", "com/", "__MACOSX/")
+		val junkFiles = listOf("AndroidManifest.xml", "resources.arsc")
 
 		ZipInputStream(zip.inputStream().buffered()).use { zis ->
 			while (true) {
 				val entry = zis.nextEntry ?: break
-				val outFile = File(targetDir, entry.name)
-				val destPath = outFile.canonicalPath
-				if (!destPath.startsWith(targetPath))
-					error("Bad zip entry: ${entry.name}")
+				var name = entry.name.replace('\\', '/')
+				if (name.startsWith("assets/")) name = name.substring(7)
+				val base = name.substringAfterLast('/')
+				val skip = name.isEmpty() || junkDirs.any { name.startsWith(it) } ||
+					name in junkFiles || (base.startsWith("classes") && base.endsWith(".dex"))
+				if (!skip) {
+					val outFile = File(targetDir, name)
+					val destPath = outFile.canonicalPath
+					if (!destPath.startsWith(targetPath))
+						error("Bad zip entry: ${entry.name}")
 
-				if (entry.isDirectory) {
-					outFile.mkdirs()
-				} else {
-					outFile.parentFile?.mkdirs()
-					FileOutputStream(outFile).use { out -> zis.copyTo(out, 64 * 1024) }
+					if (entry.isDirectory || name.endsWith("/")) {
+						outFile.mkdirs()
+					} else {
+						outFile.parentFile?.mkdirs()
+						FileOutputStream(outFile).use { out -> zis.copyTo(out, 64 * 1024) }
+					}
 				}
 				zis.closeEntry()
 			}

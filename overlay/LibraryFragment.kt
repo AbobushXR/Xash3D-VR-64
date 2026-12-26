@@ -50,6 +50,9 @@ class LibraryFragment : Fragment(), MenuProvider {
 	private val requestPermissionLauncher = registerForActivityResult(
 		ActivityResultContracts.RequestMultiplePermissions()
 	) { }
+	private val pickArchiveLauncher = registerForActivityResult(
+		ActivityResultContracts.OpenDocument()
+	) { uri -> if (uri != null) startArchiveImport(uri) }
 
 	private fun checkStoragePermissions(): Boolean {
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -167,6 +170,17 @@ class LibraryFragment : Fragment(), MenuProvider {
 				showHalfLifeDownloadDialog()
 				return true
 			}
+			R.id.action_import_archive -> {
+				MaterialAlertDialogBuilder(requireContext())
+					.setTitle(R.string.import_archive)
+					.setMessage(R.string.import_archive_message)
+					.setPositiveButton(android.R.string.ok) { _, _ ->
+						if (checkStoragePermissions()) pickArchiveLauncher.launch(arrayOf("*/*"))
+					}
+					.setNegativeButton(android.R.string.cancel, null)
+					.show()
+				return true
+			}
 			R.id.action_controls -> {
 				ControlsDialog.show(requireContext()) { libraryViewModel.reloadGames() }
 				return true
@@ -176,6 +190,29 @@ class LibraryFragment : Fragment(), MenuProvider {
 		return false
 	}
 
+	private fun startArchiveImport(uri: Uri) {
+		val ctx = requireContext()
+		val targetDir = Prefs.getGamePath(ctx)
+		showDownloadProgressDialog(
+			ctx = ctx,
+			titleRes = R.string.importing_archive,
+			cancelable = true,
+			scope = viewLifecycleOwner.lifecycleScope,
+			download = { onProgress ->
+				runCatching {
+					HalfLifeDownloader.extractArchive(ctx, uri, targetDir, onProgress)
+				}
+			},
+			onSuccess = {
+				libraryViewModel.reloadGames()
+				MaterialAlertDialogBuilder(ctx)
+					.setTitle(R.string.import_archive_done_title)
+					.setMessage(getString(R.string.import_archive_done_message, targetDir.absolutePath))
+					.setPositiveButton(android.R.string.ok, null)
+					.show()
+			},
+		)
+	}
 	private fun showHalfLifeDownloadDialog() {
 		val packs = HalfLifeDownloader.packs
 		val items = packs.map { "${it.name} (${it.sizeMb} МБ)" }.toTypedArray()
