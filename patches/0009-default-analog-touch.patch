@@ -1,13 +1,14 @@
+diff --git a/engine/client/input/in_touch.c b/engine/client/input/in_touch.c
+index ad53218..4aa7337 100644
 --- a/engine/client/input/in_touch.c
 +++ b/engine/client/input/in_touch.c
-@@ -1294,7 +1294,11 @@ static void Touch_InitConfig( void )
- 	Cbuf_AddTextf( "exec \"%s\"\n", touch_config_file.string );
- 	Cbuf_Execute();
+@@ -1294,7 +1294,10 @@ static void Touch_InitConfig( void )
+ 		Cbuf_AddTextf( "exec \"%s\"\n", touch_config_file.string );
+ 		Cbuf_Execute();
  	}
 -	else Touch_LoadDefaults_f();
 +	else
 +	{
-+		// Xash3D VR: no clutter defaults; app writes touch.cfg
 +		Touch_RemoveAll_f();
 +	}
  
