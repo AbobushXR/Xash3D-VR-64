@@ -111,6 +111,12 @@ jobs:
           cp "$GITHUB_WORKSPACE/overlay/assets/gfx/vr/hand_r.png" "$SRC/assets/gfx/vr/hand_r.png"
           python3 "$GITHUB_WORKSPACE/patches/add_download_strings.py" "$SRC/res"
 
+          # Bundle Half-Life demo packs into APK assets (so no in-app download is needed).
+          mkdir -p "$SRC/assets/hl"
+          cp "$GITHUB_WORKSPACE/overlay/assets/hl/uplink.zip"  "$SRC/assets/hl/uplink.zip"
+          cp "$GITHUB_WORKSPACE/overlay/assets/hl/dayone.zip"  "$SRC/assets/hl/dayone.zip"
+          cp "$GITHUB_WORKSPACE/overlay/assets/hl/hldm.zip"    "$SRC/assets/hl/hldm.zip"
+
           echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
 
       - name: Build Xash3D VR

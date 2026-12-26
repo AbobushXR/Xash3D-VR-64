@@ -12,22 +12,41 @@ import java.util.zip.ZipInputStream
 // Downloads official free Half-Life demo packs (Valve shareware data,
 // packaged for Xash3D) and unpacks them into the game data folder.
 object HalfLifeDownloader {
-	data class Pack(val name: String, val url: String, val sizeMb: Int)
+	data class Pack(val name: String, val assetName: String, val sizeMb: Int)
 
 	val packs = listOf(
-		Pack("Half-Life: Uplink", "https://x8bitrain.github.io/webXash/hl/uplink.zip", 30),
-		Pack("Half-Life: Day One", "https://x8bitrain.github.io/webXash/hl/dayone.zip", 79),
-		Pack("Half-Life Deathmatch", "https://x8bitrain.github.io/webXash/hl/hldm.zip", 65),
+		Pack("Half-Life: Uplink", "uplink.zip", 30),
+		Pack("Half-Life: Day One", "dayone.zip", 79),
+		Pack("Half-Life Deathmatch", "hldm.zip", 65),
 	)
+
+	// Try to extract a pack from bundled APK assets first; falls back to network download.
+	suspend fun downloadOrExtractFromAssets(
+		context: Context,
+		pack: Pack,
+		targetDir: File,
+		onProgress: suspend (Long, Long) -> Unit,
+	) = withContext(Dispatchers.IO) {
+		targetDir.mkdirs()
+		try {
+			extractFromAssets(context, pack.assetName, targetDir, onProgress)
+			ControlsPrefs.writeTouchConfig(context)
+			return@withContext
+		} catch (_: Exception) {
+			// asset extract failed — fall through to network download
+		}
+		downloadAndExtract(context, pack.name, targetDir, onProgress)
+	}
 
 	suspend fun downloadAndExtract(
 		context: Context,
-		url: String,
+		name: String,
 		targetDir: File,
 		onProgress: suspend (Long, Long) -> Unit,
 	) = withContext(Dispatchers.IO) {
 		targetDir.mkdirs()
 		val tmp = File(context.cacheDir, "hl_pack.zip")
+		val url = "https://x8bitrain.github.io/webXash/hl/${name.replace(" ", "").lowercase()}.zip"
 		var conn: HttpURLConnection? = null
 
 		try {
@@ -82,6 +101,41 @@ object HalfLifeDownloader {
 			conn?.disconnect()
 			if (tmp.exists()) tmp.delete()
 		}
+	}
+
+	// Extract a pack directly from APK assets (no network needed).
+	suspend fun extractFromAssets(
+		context: Context,
+		assetName: String,
+		targetDir: File,
+		onProgress: suspend (Long, Long) -> Unit,
+	) = withContext(Dispatchers.IO) {
+		targetDir.mkdirs()
+		val assetPath = "hl/$assetName"
+		val assetFd = context.assets.openFd(assetPath)
+		val total = assetFd.length.toInt()
+		var downloaded = 0L
+		var lastUpdate = 0L
+		onProgress(0, total)
+		val tmp = File(context.cacheDir, "hl_pack.zip")
+		FileOutputStream(tmp).use { out ->
+			assetFd.inputStream.use { input ->
+				val buf = ByteArray(64 * 1024)
+				while (true) {
+					val n = input.read(buf)
+					if (n < 0) break
+					out.write(buf, 0, n)
+					downloaded += n
+					val now = System.currentTimeMillis()
+					if (now - lastUpdate > 200L) {
+						lastUpdate = now
+						withContext(Dispatchers.Main) { onProgress(downloaded, total) }
+					}
+				}
+			}
+		}
+		unzip(tmp, targetDir)
+		tmp.delete()
 	}
 
 	// Extract a user-picked archive (zip with valve/ folder, or another port's APK).

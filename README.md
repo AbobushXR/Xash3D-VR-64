@@ -11,7 +11,8 @@ Modern 64-bit rebuild of the 2017 Xash3D VR Android app on top of Xash3D FWGS 0.
   * **VR & Controls** — toggles for VR, gyro, joystick and binding of the main buttons
 * In-game binding: gear icon → layout editor; Menu → Touch → Touch buttons → pick a button → Command
 
-Game data (the `valve` folder from Half-Life) is NOT included. Put it into
-`/storage/emulated/0/xash/valve` and pick `/storage/emulated/0/xash` in the launcher.
+The free Half-Life demo packs (Uplink, Day One, Deathmatch) are bundled with the app,
+so no download step is needed. If you already have a full Half-Life copy, you can import
+it via **Import Archive** (zip with a `valve/` folder).
 
 Built by GitHub Actions (`.github/workflows/build.yml`), APK artifact `xash3d-vr-apk`.

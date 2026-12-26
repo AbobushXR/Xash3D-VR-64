@@ -239,7 +239,7 @@ class LibraryFragment : Fragment(), MenuProvider {
 			scope = viewLifecycleOwner.lifecycleScope,
 			download = { onProgress ->
 				runCatching {
-					HalfLifeDownloader.downloadAndExtract(ctx, pack.url, targetDir, onProgress)
+					HalfLifeDownloader.downloadOrExtractFromAssets(ctx, pack, targetDir, onProgress)
 				}
 			},
 			onSuccess = {
