@@ -94,6 +94,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/patches/ic_launcher_background.xml" "$RES/values/ic_launcher_background.xml"
 
           SRC=android/app/src/main
+          cp "$GITHUB_WORKSPACE/overlay/Nsis.kt" "$SRC/java/su/xash/engine/util/Nsis.kt"
           cp "$GITHUB_WORKSPACE/overlay/HalfLifeDownloader.kt" "$SRC/java/su/xash/engine/util/HalfLifeDownloader.kt"
           cp "$GITHUB_WORKSPACE/overlay/ControlsPrefs.kt" "$SRC/java/su/xash/engine/util/ControlsPrefs.kt"
           cp "$GITHUB_WORKSPACE/overlay/ControlsDialog.kt" "$SRC/java/su/xash/engine/util/ControlsDialog.kt"

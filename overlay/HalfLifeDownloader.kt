@@ -171,7 +171,15 @@ object HalfLifeDownloader {
 			}
 
 			withContext(Dispatchers.Main) { onProgress(done, total) }
-			unzip(tmp, targetDir)
+			// Detect NSIS installer by extension; otherwise treat as zip/APK
+			val lowerName = uri.toString().lowercase()
+			if (lowerName.endsWith(".exe")) {
+				if (!Nsis.tryExtract(context, uri, targetDir)) {
+					error("This .exe is not a supported NSIS installer (InnoSetup or other formats not supported)")
+				}
+			} else {
+				unzip(tmp, targetDir)
+			}
 			ControlsPrefs.writeTouchConfig(context)
 		} finally {
 			if (tmp.exists()) tmp.delete()

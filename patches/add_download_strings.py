@@ -5,7 +5,7 @@ res = sys.argv[1]
 
 EN = '''
 	<string name="import_archive">Import game data</string>
-	<string name="import_archive_message">Pick a zip (with a valve/ folder inside) or an APK from another port. Game data will be unpacked into the game data folder.</string>
+	<string name="import_archive_message">Pick a zip (with a valve/ folder inside), an APK from another port, or a NSIS .exe installer. Game data will be unpacked into the game data folder.</string>
 	<string name="importing_archive">Importing game data</string>
 	<string name="import_archive_done_title">Game data imported</string>
 	<string name="import_archive_done_message">Unpacked to:\n%1$s</string>
@@ -19,7 +19,7 @@ EN = '''
 
 RU = '''
 	<string name="import_archive">Импорт данных игры</string>
-	<string name="import_archive_message">Выбери zip-архив (внутри должна быть папка valve) или APK другого порта. Данные игры распакуются в папку данных игры.</string>
+	<string name="import_archive_message">Выбери zip-архив (внутри должна быть папка valve), APK другого порта или NSIS-установщик .exe. Данные игры распакуются в папку данных игры.</string
 	<string name="importing_archive">Импорт данных игры</string>
 	<string name="import_archive_done_title">Данные игры импортированы</string>
 	<string name="import_archive_done_message">Распаковано в:\n%1$s</string>
