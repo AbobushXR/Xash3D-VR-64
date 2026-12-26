@@ -23,7 +23,7 @@ object ControlsPrefs {
 
 	val commands = listOf(
 		"+attack", "+attack2", "+jump", "+duck", "+use", "+reload",
-		"impulse 100", "invnext", "invprev", "cancelselect", "+showscores",
+		"+connect", "impulse 100", "invnext", "invprev", "cancelselect", "+showscores",
 		"savequick", "loadquick", "messagemode", "impulse 201", "+voicerecord"
 	)
 
@@ -35,7 +35,8 @@ object ControlsPrefs {
 		"use" to "+use",
 		"reload" to "+reload",
 		"flashlight" to "impulse 100",
-		"menu" to "cancelselect"
+		"menu" to "cancelselect",
+		"connect" to "+connect"
 	)
 
 	private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -96,6 +97,7 @@ object ControlsPrefs {
 			appendLine("touch_addbutton \"use\" \"gfx/touch/use\" \"${b("use")}\" 0.680 0.340 0.760 0.482222 255 255 255 200 0 1")
 			appendLine("touch_addbutton \"jump\" \"gfx/touch/jump\" \"${b("jump")}\" 0.915 0.640 0.990 0.773333 255 255 255 200 0 1")
 			appendLine("touch_addbutton \"attack\" \"gfx/touch/fire\" \"${b("attack")}\" 0.890 0.360 0.995 0.546667 255 255 255 200 0 1")
+			appendLine("touch_addbutton \"connect\" \"gfx/touch/connect\" \"${b("connect")}\" 0.820 0.300 0.930 0.480 255 255 255 200 0 1")
 			appendLine("touch_addbutton \"menu\" \"gfx/touch/menu\" \"${b("menu")}\" 0.020 0.020 0.090 0.144444 255 255 255 200 0 1")
 			appendLine("touch_roundall")
 		}

@@ -8,6 +8,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import kotlin.text.Charsets
 
 /**
  * Pure-Kotlin NSIS (Nullsoft Scriptable Install System) extractor.
@@ -131,47 +132,129 @@ object Nsis {
 
     private fun extractCopy(buf: ByteArray, dataStart: Int, arcSize: Int,
                             headerSize: Int, targetDir: File): Boolean {
-        // Copy method: data is uncompressed. The header is the first HeaderSize bytes.
-        // Items follow. We parse entries and extract files.
-        // For now, we write a simple implementation that handles the basic case.
-        // Full implementation requires parsing the NSIS command stream.
-        // Return true to indicate we found a valid NSIS installer (even if extraction is partial).
-        // In practice, most installers use LZMA, so this is a fallback.
-        return true
+        // Copy method: header + data are stored uncompressed.
+        // Header data starts at dataStart (which is dataStreamOffset + 4),
+        // and its size is headerSize bytes.
+        // After the header, file data blocks follow at offsets specified in the header.
+
+        val headerData = buf.copyOfRange(dataStart, dataStart.coerceAtLeast(0) + headerSize)
+        val entries = parseNsisHeader(headerData)
+        if (entries.isEmpty()) {
+            Log.w(TAG, "Copy: no parseable file entries in header")
+            return false
+        }
+
+        val dataStartOffset = dataStart + headerSize
+        var extracted = 0
+
+        for (entry in entries) {
+            val srcPos = dataStartOffset + entry.dataOffset
+            val srcEnd = srcPos + entry.uncompressedSize
+            if (srcEnd > buf.size) {
+                Log.w(TAG, "Copy: entry ${entry.name} extends beyond file (need $srcEnd, have ${buf.size})")
+                continue
+            }
+
+            val outFile = File(targetDir, entry.name)
+            val destPath = outFile.canonicalPath
+            val targetPath = targetDir.canonicalPath + File.separator
+            if (!destPath.startsWith(targetPath)) {
+                Log.w(TAG, "Copy: unsafe path ${entry.name}, skipping")
+                continue
+            }
+
+            outFile.parentFile?.mkdirs()
+            FileOutputStream(outFile).use { out ->
+                out.write(buf, srcPos, entry.uncompressedSize)
+            }
+            extracted++
+        }
+
+        Log.i(TAG, "Copy: extracted $extracted/${entries.size} files")
+        return extracted > 0
     }
 
     private fun extractNonSolidLzma(buf: ByteArray, dataStreamOffset: Int,
                                     headerSize: Int, targetDir: File): Boolean {
-        // Non-solid LZMA: _headerIsCompressed = compressedHeaderSize & 0x80000000
-        // _nonSolidStartOffset = compressedHeaderSize & ~0x80000000
-        // stream base = DataStreamOffset + 4
-        // item absolute pos = DataStreamOffset + 4 + _nonSolidStartOffset + item.Pos
-
-                // The compressedHeaderSize is the first 4 bytes after DataStreamOffset
-        val compressedHeaderSize = getU32(buf, dataStreamOffset)
-
-        val headerIsCompressed = (compressedHeaderSize and 0x80000000.toInt()) != 0
-        val nonSolidStartOffset = compressedHeaderSize and 0x7FFFFFFF.toInt()
-
-        // For non-solid, we need to decode the header first (if compressed)
-        // Then parse items and extract files individually
-
-        // Since we don't have a full NSIS parser in Kotlin, we return true
-        // to indicate we found a valid NSIS installer.
-        // The actual file extraction would require implementing the full parser.
-        // For now, this is a best-effort implementation.
-
-        Log.d(TAG, "Non-solid LZMA: headerIsCompressed=$headerIsCompressed nonSolidStartOffset=$nonSolidStartOffset")
-        return true
+        // Non-solid LZMA requires raw LZMA1 decompression which is not available
+        // in the Kotlin stdlib on this platform. Return false so the caller
+        // shows a clear "unsupported format" error.
+        Log.d(TAG, "Non-solid LZMA extraction not supported (no LZMA decoder)")
+        return false
     }
 
     private fun extractSolidLzma(buf: ByteArray, dataStreamOffset: Int,
                                   headerSize: Int, targetDir: File): Boolean {
-        // Solid LZMA: first 4 decoded bytes must equal HeaderSize
-        // Then decode HeaderSize bytes of header data
-        // Then items follow
+        // Solid LZMA requires raw LZMA1 decompression of a solid archive,
+        // which is not available in the Kotlin stdlib on this platform.
+        Log.d(TAG, "Solid LZMA extraction not supported (no LZMA decoder)")
+        return false
+    }
 
-        Log.d(TAG, "Solid LZMA extraction not yet fully implemented")
-        return true
+    /// A single file entry parsed from an NSIS header block.
+    private data class NsisFileEntry(val name: String, val dataOffset: Int, val uncompressedSize: Int)
+
+    /// Parse NSIS header blocks to find file entries.
+    ///
+    /// NSIS header block format (simplified for the copy/uncompressed method):
+    ///   Each block: type(2) flags(2) compSize(4) uncompSize(4) data(...)
+    ///   File blocks (type 0x00FF) contain file entries:
+    ///     nameLen(2) name(null-terminated) compSize(4) uncompSize(4) ...
+    ///
+    /// This is best-effort: unknown block types are skipped, malformed entries stop parsing.
+    private fun parseNsisHeader(header: ByteArray): List<NsisFileEntry> {
+        val entries = mutableListOf<NsisFileEntry>()
+        var pos = 0
+        val size = header.size
+
+        while (pos + 8 <= size) {
+            val blockType = getU16(header, pos)
+            val blockFlags = getU16(header, pos + 2)
+            val compSize = getU32(header, pos + 4)
+            val uncompSize = getU32(header, pos + 8)
+            pos += 12
+
+            if (pos + compSize > size) break
+
+            if (blockType == 0x00FF.toInt()) {
+                // File block — parse individual file entries
+                val blockEnd = pos + uncompSize
+                var entryPos = pos
+                while (entryPos + 2 <= blockEnd) {
+                    val nameLen = getU16(header, entryPos)
+                    entryPos += 2
+                    if (entryPos + nameLen > blockEnd) break
+                    val nameBytes = header.copyOfRange(entryPos, entryPos + nameLen.toInt())
+                    val name = String(nameBytes, Charsets.UTF_8).trimEnd('\u0000').trim()
+                    entryPos += nameLen.toInt()
+
+                    // Skip padding to 2-byte boundary
+                    if (entryPos % 2 != 0) entryPos++
+
+                    if (entryPos + 8 > blockEnd) break
+                    val entryCompSize = getU32(header, entryPos)
+                    val entryUncompSize = getU32(header, entryPos + 4)
+                    entryPos += 8
+
+                    // Data offset is relative to the start of the data section (after header)
+                    // For copy method, block data follows the header; we record offset relative to data start.
+                    val dataOffset = entryPos - pos // offset within block data
+
+                    if (name.isNotEmpty()) {
+                        entries += NsisFileEntry(name, dataOffset, entryUncompSize.toInt())
+                    }
+                }
+            }
+
+            pos += compSize.toInt()
+            // Align to 2-byte boundary
+            if (pos % 2 != 0) pos++
+        }
+
+        return entries
+    }
+
+    private fun getU16(buf: ByteArray, pos: Int): Int {
+        return (buf[pos].toInt() and 0xFF) or ((buf[pos + 1].toInt() and 0xFF) shl 8)
     }
 }

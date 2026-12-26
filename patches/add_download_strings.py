@@ -15,6 +15,9 @@ EN = '''
 	<string name="downloading_half_life">Downloading Half-Life</string>
 	<string name="download_half_life_done_title">Half-Life downloaded</string>
 	<string name="download_half_life_done_message">%1$s unpacked to:\\n%2$s\\n\\nSelect it in the game list and launch. For the full game, copy your valve folder from Steam to the same place.</string>
+	<string name="import_detected_goldsrc">Detected GoldSrc engine (liblist.gam)</string>
+	<string name="import_detected_source">Detected Source engine (gameinfo.txt)</string>
+	<string name="import_detected_unknown">Unknown engine type</string>
 '''
 
 RU = '''
@@ -29,6 +32,9 @@ RU = '''
 	<string name="downloading_half_life">Загрузка Half-Life</string>
 	<string name="download_half_life_done_title">Half-Life скачан</string>
 	<string name="download_half_life_done_message">%1$s распакован в:\\n%2$s\\n\\nВыбери игру в списке и запусти. Для полной версии скопируй свою папку valve из Steam туда же.</string>
+	<string name="import_detected_goldsrc">Обнаружен движок GoldSrc (liblist.gam)</string>
+	<string name="import_detected_source">Обнаружен движок Source (gameinfo.txt)</string>
+	<string name="import_detected_unknown">Неизвестный тип движка</string>
 '''
 
 for rel, block in ((('values', 'strings.xml'), EN), (('values-ru', 'strings.xml'), RU)):

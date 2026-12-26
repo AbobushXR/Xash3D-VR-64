@@ -31,6 +31,23 @@ class Game(val ctx: Context, val basedir: File, val gameInfoFile: File, previous
 	val iconSignature: String?
 	val coverSignature: String?
 
+	// Engine type detection
+	var isSourceEngine = false // set during import if gameinfo.txt found with Source engines
+	var isGoldSrcEngine = false // set during import if liblist.gam found
+
+	// Per-game launch arguments (stored in shared prefs, editable in the game's settings)
+	var launchArgs: String
+		get() = pref.getString("launch_args", "-console -log") ?: "-console -log"
+		set(value) { pref.edit().putString("launch_args", value).apply() }
+
+	/// Human-readable engine type label for the library UI.
+	val engineTypeLabel: String
+		get() = when {
+			isSourceEngine -> "Source"
+			isGoldSrcEngine -> "GoldSrc"
+			else -> "Unknown"
+		}
+
 	val mobileHacksGames = arrayOf("aom", "bdlands", "biglolly", "bshift", "caseclosed",
 		"hl_urbicide", "induction", "redempt", "secret",
 		"sewer_beta", "tot", "valve", "vendetta")
@@ -46,6 +63,10 @@ class Game(val ctx: Context, val basedir: File, val gameInfoFile: File, previous
 
 	init {
 		parseGameInfo(gameInfoFile)
+
+		// Set engine type flags based on which manifest was found
+		isGoldSrcEngine = gameInfoFile.name.equals("liblist.gam", ignoreCase = true)
+		isSourceEngine = gameInfoFile.name.equals("gameinfo.txt", ignoreCase = true)
 
 		val iconFile = File(basedir, iconName)
 		val iconSig = if (iconFile.isFile) {
@@ -101,7 +122,7 @@ class Game(val ctx: Context, val basedir: File, val gameInfoFile: File, previous
 			}
 		}
 
-		commandLineArgs += pref.getString("arguments", "-console -log") ?: ""
+		commandLineArgs += launchArgs
 		commandLineArgs += ControlsPrefs.getLaunchArgs(ctx)
 
 		if (externalGame && packageNames != null) {
@@ -269,7 +290,8 @@ class Game(val ctx: Context, val basedir: File, val gameInfoFile: File, previous
 
 				try {
 					if (!dir.isDirectory) continue
-					val gameInfoFile = checkIfGamedir(dir) ?: continue
+					val result = checkIfGamedir(dir) ?: continue
+					val gameInfoFile = result.first
 
 					games.add(Game(ctx, dir, gameInfoFile, known[dir]))
 				} catch (e: Exception) {
@@ -280,14 +302,22 @@ class Game(val ctx: Context, val basedir: File, val gameInfoFile: File, previous
 			return games
 		}
 
-		fun checkIfGamedir(gamedir: File): File? {
+		// Engine type detected from manifest file
+		enum class EngineType { GOLDSRC, SOURCE, UNKNOWN }
+
+		// Returns (manifestFile, engineType) or null if not a valid gamedir
+		fun checkIfGamedir(gamedir: File): Pair<File, EngineType>? {
 			gamedir.listFiles()?.forEach {
 				if (it.isFile) {
-					if (it.name.equals("liblist.gam", ignoreCase = true))
-						return it
+					if (it.name.equals("liblist.gam", ignoreCase = true)) {
+						// GoldSrc engine detected
+						return Pair(it, EngineType.GOLDSRC)
+					}
 
-					if (it.name.equals("gameinfo.txt", ignoreCase = true))
-						return it
+					if (it.name.equals("gameinfo.txt", ignoreCase = true)) {
+						// Source engine detected
+						return Pair(it, EngineType.SOURCE)
+					}
 				}
 			}
 

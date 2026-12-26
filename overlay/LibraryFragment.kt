@@ -14,6 +14,7 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -28,6 +29,7 @@ import su.xash.engine.BuildConfig
 import su.xash.engine.R
 import su.xash.engine.adapters.GameAdapter
 import su.xash.engine.databinding.FragmentLibraryBinding
+import su.xash.engine.model.Game
 import su.xash.engine.util.ControlsDialog
 import su.xash.engine.util.HalfLifeDownloader
 import su.xash.engine.util.Prefs
@@ -205,14 +207,64 @@ class LibraryFragment : Fragment(), MenuProvider {
 			},
 			onSuccess = {
 				libraryViewModel.reloadGames()
-				MaterialAlertDialogBuilder(ctx)
-					.setTitle(R.string.import_archive_done_title)
-					.setMessage(getString(R.string.import_archive_done_message, targetDir.absolutePath))
-					.setPositiveButton(android.R.string.ok, null)
-					.show()
+				showImportDoneDialog(ctx, targetDir.absolutePath)
 			},
 		)
 	}
+	private fun showImportDoneDialog(ctx: Context, importPath: String) {
+		MaterialAlertDialogBuilder(ctx)
+			.setTitle(R.string.import_archive_done_title)
+			.setMessage(getString(R.string.import_archive_done_message, importPath))
+			.setPositiveButton(android.R.string.ok) { _, _ ->
+				showGameSettingsDialog(ctx)
+			}
+			.setNegativeButton(android.R.string.cancel, null)
+			.show()
+	}
+
+	/// Shows a dialog listing all installed games with their detected engine type,
+	/// allowing the user to edit per-game launch arguments.
+	private fun showGameSettingsDialog(ctx: Context) {
+		val games = libraryViewModel.installedGames.value
+		if (games == null || games.isEmpty()) return
+
+		val items = games.mapIndexed { index, game ->
+			"${game.title} [${game.engineTypeLabel}]"
+		}.toTypedArray()
+
+		var selectedIndex = 0
+
+		MaterialAlertDialogBuilder(ctx)
+			.setTitle("Выбери игру")
+			.setSingleChoiceItems(items, 0) { _, which ->
+				selectedIndex = which
+			}
+			.setPositiveButton("Далее") { _, _ ->
+				showLaunchArgsEditor(ctx, games[selectedIndex])
+			}
+			.setNegativeButton(android.R.string.cancel, null)
+			.show()
+	}
+
+	/// Opens a text input dialog to edit launch arguments for a single game.
+	private fun showLaunchArgsEditor(ctx: Context, game: Game) {
+		val input = android.widget.EditText(ctx).apply {
+			setText(game.launchArgs)
+			setSingleLine()
+		}
+
+		MaterialAlertDialogBuilder(ctx)
+			.setTitle("Аргументы запуска: ${game.title}")
+			.setMessage("Текущий движок: ${game.engineTypeLabel}")
+			.setView(input)
+			.setPositiveButton("Сохранить") { _, _ ->
+				game.launchArgs = input.text.toString()
+				Toast.makeText(ctx, "Аргументы сохранены для ${game.title}", Toast.LENGTH_SHORT).show()
+			}
+			.setNegativeButton(android.R.string.cancel, null)
+			.show()
+	}
+
 	private fun showHalfLifeDownloadDialog() {
 		val packs = HalfLifeDownloader.packs
 		val items = packs.map { "${it.name} (${it.sizeMb} МБ)" }.toTypedArray()

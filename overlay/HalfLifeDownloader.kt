@@ -1,8 +1,10 @@
 package su.xash.engine.util
 
 import android.content.Context
+import android.widget.Toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import su.xash.engine.R
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
@@ -137,7 +139,7 @@ object HalfLifeDownloader {
 		tmp.delete()
 	}
 
-	// Extract a user-picked archive (zip with valve/ folder, or another port's APK).
+	// Extract a user-picked archive (zip with valve/ folder, or another port's APK, or .exe NSIS installer).
 	suspend fun extractArchive(
 		context: Context,
 		uri: android.net.Uri,
@@ -175,14 +177,38 @@ object HalfLifeDownloader {
 			val lowerName = uri.toString().lowercase()
 			if (lowerName.endsWith(".exe")) {
 				if (!Nsis.tryExtract(context, uri, targetDir)) {
-					error("This .exe is not a supported NSIS installer (InnoSetup or other formats not supported)")
+					error("Этот .exe не является поддерживаемым NSIS-установщиком (InnoSetup или другие форматы не поддерживаются)")
 				}
 			} else {
 				unzip(tmp, targetDir)
 			}
 			ControlsPrefs.writeTouchConfig(context)
+
+			// After extraction, check what kind of game was imported and show appropriate message
+			detectAndAnnounceEngineType(context, targetDir)
 		} finally {
 			if (tmp.exists()) tmp.delete()
+		}
+	}
+
+	// After import, detect GoldSrc vs Source engine and announce it to the user.
+	private fun detectAndAnnounceEngineType(context: Context, targetDir: File) {
+		val engineType = if (File(targetDir, "liblist.gam").exists()) {
+			"goldsrc"
+		} else if (File(targetDir, "gameinfo.txt").exists()) {
+			"source"
+		} else {
+			"unknown"
+		}
+
+		val message = when (engineType) {
+			"goldsrc" -> context.getString(R.string.import_detected_goldsrc)
+			"source" -> context.getString(R.string.import_detected_source)
+			else -> context.getString(R.string.import_detected_unknown)
+		}
+
+		withContext(Dispatchers.Main) {
+			Toast.makeText(context, message, Toast.LENGTH_LONG).show()
 		}
 	}
 
