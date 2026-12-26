@@ -52,6 +52,7 @@ object ControlsPrefs {
 	// Screen mode drives touch: VR = split screen without on-screen buttons, regular = one screen with buttons.
 	fun getTouch(ctx: Context) = getBool(ctx, KEY_TOUCH, !getVr(ctx))
 	fun setTouch(ctx: Context, v: Boolean) = setBool(ctx, KEY_TOUCH, v)
+	@JvmStatic
 	fun getHandTrack(ctx: Context) = getVr(ctx) && getBool(ctx, KEY_HANDS, true)
 	fun setHandTrack(ctx: Context, v: Boolean) = setBool(ctx, KEY_HANDS, v)
 
