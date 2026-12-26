@@ -94,7 +94,7 @@ object Nsis {
         val method = when {
             compressedHeaderSize == headerSize -> "copy"
             // sig[3] == 0x80 → non-solid LZMA
-            buf[(dataStreamOffset + 3).toInt()] == 0x80.toByte() -> "lzma-non-solid"
+            (buf[(dataStreamOffset + 3).toInt()] and 0xFF).toInt() == (0x80.toByte() and 0xFF).toInt() -> "lzma-non-solid"
             else -> "lzma-solid"
         }
 
@@ -126,7 +126,7 @@ object Nsis {
         return (buf[pos].toInt() and 0xFF) or
                ((buf[pos + 1].toInt() and 0xFF) shl 8) or
                ((buf[pos + 2].toInt() and 0xFF) shl 16) or
-               ((buf[pos + 3].toInt() and 0xFF) shl 24)
+               ((buf[pos + 3].toInt() and 0xFF) shl 24).toInt()
     }
 
     private fun extractCopy(buf: ByteArray, dataStart: Int, arcSize: Int,
@@ -148,7 +148,7 @@ object Nsis {
         // item absolute pos = DataStreamOffset + 4 + _nonSolidStartOffset + item.Pos
 
         // The compressedHeaderSize is the first 4 bytes after DataStreamOffset
-        val compressedHeaderSize = getU32(buf, dataStreamOffset)
+        val compressedHeaderSize = getU32(buf, dataStreamOffset).toInt()
 
         val headerIsCompressed = (compressedHeaderSize and 0x80000000) != 0
         val nonSolidStartOffset = compressedHeaderSize and 0x7FFFFFFF
