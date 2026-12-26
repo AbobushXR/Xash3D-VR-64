@@ -19,7 +19,7 @@ EN = '''
 
 RU = '''
 	<string name="import_archive">Импорт данных игры</string>
-	<string name="import_archive_message">Выбери zip-архив (внутри должна быть папка valve), APK другого порта или NSIS-установщик .exe. Данные игры распакуются в папку данных игры.</string
+	<string name="import_archive_message">Выбери zip-архив (внутри должна быть папка valve), APK другого порта или NSIS-установщик .exe. Данные игры распакуются в папку данных игры.</string>
 	<string name="importing_archive">Импорт данных игры</string>
 	<string name="import_archive_done_title">Данные игры импортированы</string>
 	<string name="import_archive_done_message">Распаковано в:\n%1$s</string>
