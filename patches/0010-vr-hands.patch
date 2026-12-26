@@ -1,0 +1,231 @@
+diff --git a/engine/client/cl_main.c b/engine/client/cl_main.c
+index a0403dd..241dc34 100644
+--- a/engine/client/cl_main.c
++++ b/engine/client/cl_main.c
+@@ -49,6 +49,9 @@ CVAR_DEFINE_AUTO( vr_stereo, "1", FCVAR_ARCHIVE, "enable stereo rendering (split
+ CVAR_DEFINE_AUTO( vr_ipd, "62", FCVAR_ARCHIVE, "interpupillary distance in mm (range 1-70, default 62)" );
+ CVAR_DEFINE_AUTO( vr_stereo_convergence, "32", FCVAR_ARCHIVE, "stereo convergence distance in world units (lower = stronger off-axis shift)" );
+ CVAR_DEFINE_AUTO( vr_fov_scale, "1.0", FCVAR_ARCHIVE, "per-eye FOV multiplier for stereo mode" );
++CVAR_DEFINE_AUTO( vr_hands, "1", FCVAR_ARCHIVE, "draw Alyx-style hands in VR" );
++CVAR_DEFINE_AUTO( vr_hands_track, "1", FCVAR_ARCHIVE, "move VR hands using camera hand tracker data" );
++CVAR_DEFINE_AUTO( vr_hands_scale, "1.0", FCVAR_ARCHIVE, "VR hands scale multiplier" );
+ 
+ CVAR_DEFINE( cl_draw_particles, "r_drawparticles", "1", FCVAR_CHEAT, "render particles" );
+ CVAR_DEFINE( cl_draw_tracers, "r_drawtracers", "1", FCVAR_CHEAT, "render tracers" );
+@@ -3841,6 +3844,9 @@ static void CL_InitLocal( void )
+ 	Cvar_RegisterVariable( &vr_ipd );
+ 	Cvar_RegisterVariable( &vr_stereo_convergence );
+ 	Cvar_RegisterVariable( &vr_fov_scale );
++	Cvar_RegisterVariable( &vr_hands );
++	Cvar_RegisterVariable( &vr_hands_track );
++	Cvar_RegisterVariable( &vr_hands_scale );
+ 
+ 	Voice_RegisterCvars();
+ 	VGui_RegisterCvars();
+diff --git a/engine/client/cl_view.c b/engine/client/cl_view.c
+index 1fe5513..c7b8fbd 100644
+--- a/engine/client/cl_view.c
++++ b/engine/client/cl_view.c
+@@ -22,6 +22,14 @@ GNU General Public License for more details.
+ #include "input.h" // touch
+ #include "platform/platform.h" // GL_UpdateSwapInterval
+ 
++#if XASH_ANDROID
++#include <sys/socket.h>
++#include <netinet/in.h>
++#include <arpa/inet.h>
++#include <fcntl.h>
++#include <unistd.h>
++#endif
++
+ /*
+ ===============
+ V_CalcViewRect
+@@ -612,6 +620,165 @@ static void V_DrawHUDPerEye( int state )
+ 	ref.dllFuncs.R_Set2DMode( true );
+ }
+ 
++
++/*
++==================
++V_PollVRHands / V_DrawVRHands
++
++Alyx-style hands for Cardboard VR. The Android app streams two tracked hands
++over local UDP (127.0.0.1:27099, 12 floats little-endian: for each hand
++x, y, depth, pinch, angle, visible). Without tracker data the hands stay at
++fixed positions so the game can still be played with touch joystick/gyro.
++==================
++*/
++static int vr_hand_sock = -1;
++static float vr_hand_target[12];
++static double vr_hand_packet_time = -10.0;
++static qboolean vr_hand_got_data = false;
++static float vr_hand_smooth[12];
++static qboolean vr_hand_smooth_init = false;
++static int vr_hand_tex[2] = { 0, 0 };
++
++static void V_PollVRHands( void )
++{
++#if XASH_ANDROID
++	float buf[12];
++
++	if( !vr_hands_track.value )
++		return;
++
++	if( vr_hand_sock < 0 )
++	{
++		int fd = socket( AF_INET, SOCK_DGRAM, 0 );
++		struct sockaddr_in addr;
++
++		if( fd < 0 )
++			return;
++
++		memset( &addr, 0, sizeof( addr ));
++		addr.sin_family = AF_INET;
++		addr.sin_addr.s_addr = htonl( INADDR_LOOPBACK );
++		addr.sin_port = htons( 27099 );
++
++		if( bind( fd, (struct sockaddr *)&addr, sizeof( addr )) < 0 )
++		{
++			close( fd );
++			return;
++		}
++
++		fcntl( fd, F_SETFL, fcntl( fd, F_GETFL, 0 ) | O_NONBLOCK );
++		vr_hand_sock = fd;
++	}
++
++	while( recvfrom( vr_hand_sock, buf, sizeof( buf ), 0, NULL, NULL ) == (ssize_t)sizeof( buf ))
++	{
++		if( buf[5] < 0.0f || buf[5] > 2.0f || buf[11] < 0.0f || buf[11] > 2.0f )
++			continue;
++		memcpy( vr_hand_target, buf, sizeof( buf ));
++		vr_hand_packet_time = host.realtime;
++		vr_hand_got_data = true;
++	}
++#endif
++}
++
++static void V_DrawVRHands( void )
++{
++	int eyes, eye_w, full_h, eye, h, i;
++	double time_now = host.realtime;
++	qboolean live;
++
++	if( !vr_hands.value )
++		return;
++
++	if( cls.state != ca_active || cls.signon != SIGNONS || cls.key_dest != key_game )
++		return;
++
++	if( cls.scrshot_action != scrshot_inactive && cls.scrshot_action != scrshot_normal )
++		return;
++
++	V_PollVRHands();
++	live = vr_hands_track.value && vr_hand_got_data && ( time_now - vr_hand_packet_time ) < 0.7;
++
++	if( vr_hand_tex[0] <= 0 )
++		vr_hand_tex[0] = ref.dllFuncs.GL_LoadTexture( "gfx/vr/hand_l.png", NULL, 0, TF_IMAGE );
++	if( vr_hand_tex[1] <= 0 )
++		vr_hand_tex[1] = ref.dllFuncs.GL_LoadTexture( "gfx/vr/hand_r.png", NULL, 0, TF_IMAGE );
++
++	if( vr_hand_tex[0] <= 0 || vr_hand_tex[1] <= 0 )
++		return;
++
++	if( !vr_hand_smooth_init )
++	{
++		memcpy( vr_hand_smooth, vr_hand_target, sizeof( vr_hand_smooth ));
++		vr_hand_smooth_init = true;
++	}
++
++	for( i = 0; i < 12; i++ )
++	{
++		if(( i % 6 ) == 5 )
++			vr_hand_smooth[i] = ( live && vr_hand_target[i] > 0.5f ) ? 1.0f : 0.0f;
++		else
++			vr_hand_smooth[i] += ( vr_hand_target[i] - vr_hand_smooth[i] ) * 0.35f;
++	}
++
++	eyes = vr_stereo.value ? 2 : 1;
++	eye_w = refState.width / eyes;
++	full_h = refState.height;
++
++	if( eye_w <= 0 || full_h <= 0 )
++		return;
++
++	ref.dllFuncs.R_Set2DMode( true );
++	ref.dllFuncs.GL_SetRenderMode( kRenderTransTexture );
++	ref.dllFuncs.Color4ub( 255, 255, 255, 255 );
++
++	for( eye = 0; eye < eyes; eye++ )
++	{
++		int ox = eye * eye_w;
++
++		for( h = 0; h < 2; h++ )
++		{
++			float *p = vr_hand_smooth + h * 6;
++			float u, v, depth, size, cx, cy, base;
++			qboolean visible = live && p[5] > 0.5f;
++
++			if( visible )
++			{
++				u = p[0];
++				v = p[1];
++				depth = p[2];
++			}
++			else
++			{
++				u = h ? 0.78f : 0.22f;
++				v = 0.80f;
++				depth = 0.6f;
++			}
++
++			u = bound( 0.05f, u, 0.95f );
++			v = bound( 0.08f, v, 0.96f );
++			base = eye_w * 0.34f * vr_hands_scale.value;
++
++			if( visible )
++				size = base * bound( 0.55f, 0.45f / Q_max( 0.2f, depth ), 1.7f );
++			else
++				size = base;
++
++			cx = ox + u * eye_w;
++			cy = v * full_h;
++
++			if( cx - size * 0.5f < ox ) cx = ox + size * 0.5f;
++			if( cx + size * 0.5f > ox + eye_w ) cx = ox + eye_w - size * 0.5f;
++			if( cy - size * 0.5f < 0 ) cy = size * 0.5f;
++			if( cy + size * 0.5f > full_h ) cy = full_h - size * 0.5f;
++
++			ref.dllFuncs.R_DrawStretchPic( cx - size * 0.5f, cy - size * 0.5f, size, size, 0, 0, 1, 1, vr_hand_tex[h] );
++		}
++	}
++
++	ref.dllFuncs.Color4ub( 255, 255, 255, 255 );
++}
++
+ /*
+ ==================
+ V_PostRender
+@@ -646,6 +813,7 @@ void V_PostRender( void )
+ 
+ 	if( draw_2d )
+ 	{
++		V_DrawVRHands();
+ 		Touch_Draw();
+ 		SCR_RSpeeds();
+ 		SCR_NetSpeeds();
+diff --git a/engine/client/client.h b/engine/client/client.h
+index 1789aaa..35d1fb9 100644
+--- a/engine/client/client.h
++++ b/engine/client/client.h
+@@ -759,6 +759,9 @@ extern convar_t vr_stereo;
+ extern convar_t vr_ipd;
+ extern convar_t vr_stereo_convergence;
+ extern convar_t vr_fov_scale;
++extern convar_t vr_hands;
++extern convar_t vr_hands_track;
++extern convar_t vr_hands_scale;
+ 
+ //=============================================================================
+ 

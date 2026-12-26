@@ -8,6 +8,7 @@ object ControlsPrefs {
 	const val KEY_VR = "vr_stereo"
 	const val KEY_GYRO = "gyro_enable"
 	const val KEY_TOUCH = "touch_enable"
+	const val KEY_HANDS = "vr_hands_track"
 
 	val buttons = listOf(
 		"attack" to "Огонь",
@@ -48,8 +49,11 @@ object ControlsPrefs {
 	fun setVr(ctx: Context, v: Boolean) = setBool(ctx, KEY_VR, v)
 	fun getGyro(ctx: Context) = getBool(ctx, KEY_GYRO, true)
 	fun setGyro(ctx: Context, v: Boolean) = setBool(ctx, KEY_GYRO, v)
-	fun getTouch(ctx: Context) = getBool(ctx, KEY_TOUCH, true)
+	// Screen mode drives touch: VR = split screen without on-screen buttons, regular = one screen with buttons.
+	fun getTouch(ctx: Context) = getBool(ctx, KEY_TOUCH, !getVr(ctx))
 	fun setTouch(ctx: Context, v: Boolean) = setBool(ctx, KEY_TOUCH, v)
+	fun getHandTrack(ctx: Context) = getVr(ctx) && getBool(ctx, KEY_HANDS, true)
+	fun setHandTrack(ctx: Context, v: Boolean) = setBool(ctx, KEY_HANDS, v)
 
 	fun getBinding(ctx: Context, button: String): String {
 		val def = defaultBindings[button] ?: "+attack"
@@ -67,10 +71,14 @@ object ControlsPrefs {
 	}
 
 	fun getLaunchArgs(ctx: Context): String {
-		val vr = if (getVr(ctx)) 1 else 0
+		// VR on: split stereo, touch controls off, camera hands on. VR off: single screen with touch buttons.
+		val vr = getVr(ctx)
 		val gyro = if (getGyro(ctx)) 1 else 0
-		val touch = if (getTouch(ctx)) 1 else 0
-		return " +vr_stereo $vr +gyro_enable $gyro +touch_enable $touch"
+		val touch = if (vr) 0 else 1
+		val hands = if (vr) 1 else 0
+		val track = if (vr && getHandTrack(ctx)) 1 else 0
+		val vrInt = if (vr) 1 else 0
+		return " +vr_stereo $vrInt +gyro_enable $gyro +touch_enable $touch +vr_hands $hands +vr_hands_track $track"
 	}
 
 	fun buildTouchConfig(ctx: Context): String {

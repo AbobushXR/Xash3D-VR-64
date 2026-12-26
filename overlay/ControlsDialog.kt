@@ -22,20 +22,20 @@ object ControlsDialog {
 		}
 
 		val cbVr = CheckBox(ctx).apply {
-			text = "VR-режим (стерео для шлема)"
+			text = "VR-режим (шлем): 2 экрана, кнопки скрыты"
 			isChecked = ControlsPrefs.getVr(ctx)
 		}
 		val cbGyro = CheckBox(ctx).apply {
 			text = "Гироскоп (поворот головы)"
 			isChecked = ControlsPrefs.getGyro(ctx)
 		}
-		val cbTouch = CheckBox(ctx).apply {
-			text = "Сенсорный джойстик и кнопки"
-			isChecked = ControlsPrefs.getTouch(ctx)
+		val cbHands = CheckBox(ctx).apply {
+			text = "Трекер рук (камера, только в VR)"
+			isChecked = ControlsPrefs.getHandTrack(ctx)
 		}
 		layout.addView(cbVr)
 		layout.addView(cbGyro)
-		layout.addView(cbTouch)
+		layout.addView(cbHands)
 
 		layout.addView(TextView(ctx).apply {
 			text = "Привязка кнопок (нажми на действие, чтобы сменить команду):"
@@ -72,7 +72,7 @@ object ControlsDialog {
 		}
 
 		layout.addView(TextView(ctx).apply {
-			text = "В игре шестерёнка ⚙ открывает редактор: кнопки можно двигать и менять размер. Меню → Touch → Touch buttons — привязка команд и добавление новых кнопок."
+			text = "VR вкл: два экрана для шлема, сенсорные кнопки скрыты, работают геймпад, гироскоп и руки Alyx. VR выкл: один экран и сенсорные кнопки.\nРуки Alyx: если включён трекер камеры, руки двигаются за реальными руками; без камеры руки остаются на месте, но управление работает.\nПривязки кнопок сохраняются при смене режима. После переключения перезапусти игру."
 			setPadding(0, dp(10), 0, 0)
 			textSize = 12f
 		})
@@ -85,7 +85,8 @@ object ControlsDialog {
 			.setPositiveButton("Сохранить") { _, _ ->
 				ControlsPrefs.setVr(ctx, cbVr.isChecked)
 				ControlsPrefs.setGyro(ctx, cbGyro.isChecked)
-				ControlsPrefs.setTouch(ctx, cbTouch.isChecked)
+				ControlsPrefs.setTouch(ctx, !cbVr.isChecked)
+				ControlsPrefs.setHandTrack(ctx, cbHands.isChecked)
 				bindings.forEach { (button, command) -> ControlsPrefs.setBinding(ctx, button, command) }
 				ControlsPrefs.writeTouchConfig(ctx)
 				Toast.makeText(ctx, "Сохранено. Перезапусти игру.", Toast.LENGTH_SHORT).show()

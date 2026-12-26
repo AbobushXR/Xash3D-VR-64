@@ -77,6 +77,8 @@ jobs:
           git apply "$GITHUB_WORKSPACE/patches/0007-vr-stereo-patch.patch"
           git apply "$GITHUB_WORKSPACE/patches/0008-vr-defaults-and-branding.patch"
           git apply "$GITHUB_WORKSPACE/patches/0009-default-analog-touch.patch"
+          git apply "$GITHUB_WORKSPACE/patches/0010-vr-hands.patch"
+          git apply "$GITHUB_WORKSPACE/patches/0011-vr-hands-deps.patch"
 
           RES=android/app/src/main/res
           cp "$GITHUB_WORKSPACE/icon/ic_launcher_mdpi.png"       "$RES/mipmap-mdpi/ic_launcher.png"
@@ -98,6 +100,15 @@ jobs:
           cp "$GITHUB_WORKSPACE/overlay/Game.kt" "$SRC/java/su/xash/engine/model/Game.kt"
           cp "$GITHUB_WORKSPACE/overlay/LibraryFragment.kt" "$SRC/java/su/xash/engine/ui/library/LibraryFragment.kt"
           cp "$GITHUB_WORKSPACE/overlay/menu_library.xml" "$SRC/res/menu/menu_library.xml"
+          cp "$GITHUB_WORKSPACE/overlay/HandTracker.java" "$SRC/java/su/xash/engine/util/HandTracker.java"
+          cp "$GITHUB_WORKSPACE/overlay/PointerMarker.java" "$SRC/java/su/xash/engine/util/PointerMarker.java"
+          cp "$GITHUB_WORKSPACE/overlay/TouchLanguage.java" "$SRC/java/su/xash/engine/util/TouchLanguage.java"
+          cp "$GITHUB_WORKSPACE/overlay/HandTrackingBridge.java" "$SRC/java/su/xash/engine/util/HandTrackingBridge.java"
+          cp "$GITHUB_WORKSPACE/overlay/XashActivity.java" "$SRC/java/su/xash/engine/XashActivity.java"
+          mkdir -p "$SRC/assets/gfx/vr"
+          cp "$GITHUB_WORKSPACE/overlay/assets/hand_landmarker.task" "$SRC/assets/hand_landmarker.task"
+          cp "$GITHUB_WORKSPACE/overlay/assets/gfx/vr/hand_l.png" "$SRC/assets/gfx/vr/hand_l.png"
+          cp "$GITHUB_WORKSPACE/overlay/assets/gfx/vr/hand_r.png" "$SRC/assets/gfx/vr/hand_r.png"
           python3 "$GITHUB_WORKSPACE/patches/add_download_strings.py" "$SRC/res"
 
           echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties

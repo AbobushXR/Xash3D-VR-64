@@ -1,0 +1,54 @@
+--- a/android/app/build.gradle.kts
++++ b/android/app/build.gradle.kts
+@@ -17,10 +17,13 @@
+ 		applicationId = "su.xash.engine"
+ 		versionName = "0.21-" + getGitHash()
+ 		versionCode = getBuildNum()
+-		minSdk = 21
++		minSdk = 24
+ 		targetSdk = 35
+ 
+ 		buildConfigField("String", "GIT_HASH", "\"${getGitHash()}\"")
++		ndk {
++			abiFilters += "arm64-v8a"
++		}
+ 
+ 		externalNativeBuild {
+ 			val engineRoot = projectDir.parentFile.parent
+@@ -137,6 +140,7 @@
+ 	implementation(libs.preference.ktx)
+ 	implementation(libs.recyclerview)
+ 	implementation(libs.swiperefreshlayout)
++	implementation("com.google.mediapipe:tasks-vision:0.10.28")
+ }
+ 
+ fun getBuildNum(): Int {
+--- a/android/app/src/main/AndroidManifest.xml
++++ b/android/app/src/main/AndroidManifest.xml
+@@ -46,6 +46,11 @@
+ 	<uses-permission android:name="android.permission.RECORD_AUDIO" />
+ 	<!-- Allow internet access -->
+ 	<uses-permission android:name="android.permission.INTERNET" />
++	<!-- Camera hand tracking in VR -->
++	<uses-permission android:name="android.permission.CAMERA" />
++	<uses-feature
++		android:name="android.hardware.camera"
++		android:required="false" />
+ 	<!-- Dedicated server -->
+ 	<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+ 	<!-- Self-update: install downloaded APK -->
+--- a/android/app/proguard-rules.pro
++++ b/android/app/proguard-rules.pro
+@@ -115,3 +115,12 @@
+ -dontwarn javax.annotation.processing.Processor
+ -dontwarn javax.annotation.processing.AbstractProcessor
+ -dontwarn javax.annotation.processing.SupportedOptions
++
++# Camera hand tracker (MediaPipe Tasks)
++-keepclassmembers class su.xash.engine.XashActivity {
++    public void onRequestPermissionsResult(int, java.lang.String[], int[]);
++    protected void onResume();
++    protected void onPause();
++}
++-keep class com.google.mediapipe.** { *; }
++-dontwarn com.google.mediapipe.**
