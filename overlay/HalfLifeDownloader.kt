@@ -5,6 +5,7 @@ import android.widget.Toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import su.xash.engine.R
+import kotlin.text.Charsets
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
@@ -173,10 +174,11 @@ object HalfLifeDownloader {
 			}
 
 			withContext(Dispatchers.Main) { onProgress(done, total) }
-			// Detect NSIS installer by extension; otherwise treat as zip/APK
-			val lowerName = uri.toString().lowercase()
-			if (lowerName.endsWith(".exe")) {
-				if (!Nsis.tryExtract(context, uri, targetDir)) {
+			// Detect NSIS installer by content (MZ + "NullsoftInst") or by extension;
+			// otherwise treat as zip/APK.
+			val isExe = uri.toString().lowercase().endsWith(".exe") || isNsisFile(tmp)
+			if (isExe) {
+				if (!Nsis.extractFromFile(tmp, targetDir)) {
 					error("Этот .exe не является поддерживаемым NSIS-установщиком (InnoSetup или другие форматы не поддерживаются)")
 				}
 			} else {
@@ -188,6 +190,33 @@ object HalfLifeDownloader {
 			detectAndAnnounceEngineType(context, targetDir)
 		} finally {
 			if (tmp.exists()) tmp.delete()
+		}
+	}
+
+	/** True if [f] looks like an NSIS installer: MZ header + "NullsoftInst" signature in first 2 MB. */
+	private fun isNsisFile(f: File): Boolean {
+		if (!f.exists() || f.length() < 64) return false
+		f.inputStream().use { ins ->
+			val buf = ByteArray(minOf(f.length(), 2 * 1024 * 1024L).toInt())
+			var off = 0
+			while (off < buf.size) {
+				val n = ins.read(buf, off, buf.size - off)
+				if (n < 0) break
+				off += n
+			}
+			if (buf[0] != 'M'.code.toByte() || buf[1] != 'Z'.code.toByte()) return false
+			val sig = "NullsoftInst".toByteArray(Charsets.ISO_8859_1)
+			var i = 0
+			while (i + sig.size <= off) {
+				if (buf[i] == 0xEF.toByte() && buf[i + 1] == 0xBE.toByte() &&
+					buf[i + 2] == 0xAD.toByte() && buf[i + 3] == 0xDE.toByte()) {
+					var match = true
+					for (j in sig.indices) if (buf[i + 4 + j] != sig[j]) { match = false; break }
+					if (match) return true
+				}
+				i += 4
+			}
+			return false
 		}
 	}
 

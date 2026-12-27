@@ -38,15 +38,21 @@ object Nsis {
         val tmp = File(context.cacheDir, "nsis_installer_${System.currentTimeMillis()}")
         try {
             copyUriToFile(context, uri, tmp)
-            val result = extract(tmp, targetDir)
-            if (result) Log.i(TAG, "NSIS extraction successful")
-            result
+            extract(tmp, targetDir)
         } catch (e: Exception) {
             Log.w(TAG, "NSIS extraction failed", e)
             false
         } finally {
             tmp.delete()
         }
+    }
+
+    /** Extract an NSIS installer from an already-downloaded [installer] file into [targetDir]. */
+    fun extractFromFile(installer: File, targetDir: File): Boolean = try {
+        extract(installer, targetDir)
+    } catch (e: Exception) {
+        Log.w(TAG, "NSIS extraction failed", e)
+        false
     }
 
     private fun copyUriToFile(context: Context, uri: Uri, dest: File) {
