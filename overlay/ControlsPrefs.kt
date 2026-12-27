@@ -66,6 +66,21 @@ object ControlsPrefs {
 		prefs(ctx).edit().putString("bind_$button", command).apply()
 	}
 
+	fun getKey(ctx: Context, button: String): String {
+		return prefs(ctx).getString("bindkey_$button", "") ?: ""
+	}
+
+	fun setKey(ctx: Context, button: String, key: String) {
+		prefs(ctx).edit().putString("bindkey_$button", key.trim()).apply()
+	}
+
+	// A key binding is emitted as "key:<key>" and the engine turns it into
+	// a real Key_Event press/release, so held keys (reload, attack, ...) work.
+	fun bindingArg(ctx: Context, button: String): String {
+		val key = getKey(ctx, button)
+		return if (key.isNotEmpty()) "key:$key" else getBinding(ctx, button)
+	}
+
 	fun nextCommandFor(button: String, current: String): String {
 		val list = commands
 		val idx = list.indexOf(current)
@@ -84,7 +99,7 @@ object ControlsPrefs {
 	}
 
 	fun buildTouchConfig(ctx: Context): String {
-		fun b(n: String) = getBinding(ctx, n)
+		fun b(n: String) = bindingArg(ctx, n)
 		return buildString {
 			appendLine("touch_removeall")
 			appendLine("touch_grid_enable 0")

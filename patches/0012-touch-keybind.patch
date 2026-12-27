@@ -1,0 +1,85 @@
+--- a/engine/client/input/in_keys.c
++++ b/engine/client/input/in_keys.c
+@@ -198,7 +198,7 @@
+ to be configured even if they don't have defined names.
+ ===================
+ */
+-static int Key_StringToKeynum( const char *str )
++int Key_StringToKeynum( const char *str )
+ {
+ 	if( !str || !str[0] )
+ 		return -1;
+--- a/engine/client/input/in_touch.c
++++ b/engine/client/input/in_touch.c
+@@ -19,6 +19,8 @@
+ #include "vgui_draw.h"
+ #include "mobility_int.h"
+ 
++int Key_StringToKeynum( const char *str );
++
+ #if !XASH_NO_TOUCH
+ 
+ typedef enum
+@@ -57,6 +59,7 @@
+ 	char texture[256];
+ 	char command[256];
+ 	char name[32];
++	int keynum; // >= 0 when command is "key:<key>", -1 otherwise
+ 	int finger;
+ 	int flags;
+ 	float fade;
+@@ -935,6 +938,14 @@
+ 
+ 	Touch_SetCommand( b, command );
+ 
++	b->keynum = -1;
++	if( !Q_strncmp( command, "key:", 4 ))
++	{
++		b->keynum = Key_StringToKeynum( command + 4 );
++		if( b->keynum < 0 )
++			Con_Printf( S_ERROR "Touch: unknown key \"%s\" for button \"%s\"\n", command + 4, name );
++	}
++
+ 	b->finger = -1;
+ 	b->prev = list->last;
+ 	if( b->prev )
+@@ -1029,7 +1040,7 @@
+ {
+ 	if( Cmd_Argc( ) < 4 )
+ 	{
+-		Con_Printf( S_USAGE "touch_addbutton <name> <texture> <command> [<x1> <y1> <x2> <y2> [ r g b a ] ]\n" );
++		Con_Printf( S_USAGE "touch_addbutton <name> <texture> <command|key:<key>> [<x1> <y1> <x2> <y2> [ r g b a ] ]\n" );
+ 		return;
+ 	}
+ 
+@@ -1942,8 +1953,14 @@
+ 				continue;
+ 			button->finger = fingerID;
+ 
+-			if( button->type == touch_command )
++			if( button->keynum >= 0 )
+ 			{
++				// key:<key> buttons act like a real key press
++				Key_Event( button->keynum, true );
++				result = true;
++			}
++			else if( button->type == touch_command )
++			{
+ 				char command[256];
+ 
+ 				if( button->command[0] == '+' && FBitSet( button->flags, TOUCH_FL_COMMAND_LATCH ))
+@@ -2095,7 +2112,13 @@
+ 
+ 			button->finger = -1;
+ 
+-			if( button->type == touch_command )
++			if( button->keynum >= 0 )
++			{
++				// key:<key> buttons act like a real key release
++				Key_Event( button->keynum, false );
++				result = true;
++			}
++			else if( button->type == touch_command )
+ 			{
+ 				// latched command stays down until the next press
+ 				if( button->command[0] == '+' && !FBitSet( button->flags, TOUCH_FL_COMMAND_LATCH ))

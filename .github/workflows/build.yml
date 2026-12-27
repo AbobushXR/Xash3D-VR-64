@@ -79,6 +79,7 @@ jobs:
           git apply "$GITHUB_WORKSPACE/patches/0009-default-analog-touch.patch"
           git apply "$GITHUB_WORKSPACE/patches/0010-vr-hands.patch"
           git apply "$GITHUB_WORKSPACE/patches/0011-vr-hands-deps.patch"
+          git apply "$GITHUB_WORKSPACE/patches/0012-touch-keybind.patch"
 
           RES=android/app/src/main/res
           cp "$GITHUB_WORKSPACE/icon/ic_launcher_mdpi.png"       "$RES/mipmap-mdpi/ic_launcher.png"
