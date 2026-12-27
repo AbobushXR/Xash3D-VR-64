@@ -192,7 +192,7 @@ object HalfLifeDownloader {
 	}
 
 	// After import, detect GoldSrc vs Source engine and announce it to the user.
-	private fun detectAndAnnounceEngineType(context: Context, targetDir: File) {
+	private suspend fun detectAndAnnounceEngineType(context: Context, targetDir: File) {
 		val engineType = if (File(targetDir, "liblist.gam").exists()) {
 			"goldsrc"
 		} else if (File(targetDir, "gameinfo.txt").exists()) {
