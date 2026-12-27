@@ -140,12 +140,12 @@ object Nsis {
         private val kNumLenProbs = kLenHigh + kNumLenPosStates * kLenNumHighSymbols
 
         private val matchPriceStarted = 10
-        private const val kNumMatchMinLen = 2
+        const val kNumMatchMinLen = 2
 
         data class RangeDecoder(
             val buf: ByteArray,
             var pos: Int,
-            var range: Int = 0xFFFFFFFF,
+            var range: Int = -1,
             var code: Int = 0
         ) {
             fun init() {
@@ -154,13 +154,13 @@ object Nsis {
                     code = (code shl 8) or (buf[pos].toInt() and 0xFF)
                     pos++
                 }
-                range = 0xFFFFFFFF
+                range = -1
             }
 
             fun normalize() {
                 while (range < 0x01000000) {
                     range = range shl 8
-                    code = ((code shl 8) and 0xFFFFFFFF) or (buf[pos].toInt() and 0xFF)
+                    code = (code shl 8) or (buf[pos].toInt() and 0xFF)
                     pos++
                 }
             }
@@ -204,9 +204,9 @@ object Nsis {
                         1
                     } else 0
                     result = (result shl 1) or bit
-                    if ((range and 0xFFFFFF00) == 0) {
-                        range = (range shl 8) and 0xFFFFFFFF
-                        code = ((code shl 8) and 0xFFFFFFFF) or (buf[pos].toInt() and 0xFF)
+                    if ((range and -256) == 0) {
+                        range = range shl 8
+                        code = (code shl 8) or (buf[pos].toInt() and 0xFF)
                         pos++
                     }
                 }
@@ -322,8 +322,8 @@ object Nsis {
         val lp = (propsByte / 9) % 5
         val pb = propsByte / 45
         val posMask = (1 shl pb) - 1
-        const val kNumPosStatesMax = 1 shl 4
-        const val kNumPosStatesLogMax = 4
+        val kNumPosStatesMax = 1 shl 4
+        val kNumPosStatesLogMax = 4
         val numPosStates = 1 shl pb
 
         val rc = Lzma.RangeDecoder(data, dataStart + Lzma.kDicLenSize + 1)
@@ -549,7 +549,7 @@ object Nsis {
 
     private fun stripInst(s: String): String {
         var t = s
-        if (t.startsWith("$INSTDIR")) t = t.substring("$INSTDIR".length)
+        if (t.startsWith("\\$INSTDIR")) t = t.substring("\\$INSTDIR".length)
         while (t.startsWith("\\")) t = t.substring(1)
         return t
     }
@@ -562,10 +562,10 @@ object Nsis {
 
     private fun resolvePath(name: String, outdir: String, var31: String): String {
         var p = name
-        if (p.startsWith("$PLUGINSDIR")) return cleanPath(p)
-        if (p.startsWith("$INSTDIR")) return cleanPath(stripInst(p))
-        if (p.startsWith("$_OUTDIR")) {
-            val t = stripInst(p.replace("$_OUTDIR", var31))
+        if (p.startsWith("\$PLUGINSDIR")) return cleanPath(p)
+        if (p.startsWith("\$INSTDIR")) return cleanPath(stripInst(p))
+        if (p.startsWith("\$_OUTDIR")) {
+            val t = stripInst(p.replace("\$_OUTDIR", var31))
             return cleanPath(t)
         }
         val raw = if (outdir.isNotEmpty()) "$outdir\\$p" else p
@@ -631,7 +631,7 @@ object Nsis {
 
             if (cid == 11 && p1 != 0 && p2 == 0) {
                 val s = NsisStrings.decode(strData, strOff, p0)
-                val rawp = stripInst(s.replace("$_OUTDIR", var31))
+                val rawp = stripInst(s.replace("\$_OUTDIR", var31))
                 outdir = rawp
                 var31 = outdir
             } else if (cid == 25 && p0 == 31) {
