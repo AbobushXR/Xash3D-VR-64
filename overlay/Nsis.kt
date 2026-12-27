@@ -15,6 +15,9 @@ import kotlin.text.Charsets
 object Nsis {
 
     private const val TAG = "Nsis"
+    private const val STR_INSTDIR = "\$INSTDIR"
+    private const val STR_PLUGINSDIR = "\$PLUGINSDIR"
+    private const val STR_OUTDIR = "\$_OUTDIR"
 
     suspend fun tryExtract(
         context: Context,
@@ -549,7 +552,7 @@ object Nsis {
 
     private fun stripInst(s: String): String {
         var t = s
-        if (t.startsWith("\\$INSTDIR")) t = t.substring("\\$INSTDIR".length)
+        if (t.startsWith(STR_INSTDIR)) t = t.substring(STR_INSTDIR.length)
         while (t.startsWith("\\")) t = t.substring(1)
         return t
     }
@@ -562,10 +565,10 @@ object Nsis {
 
     private fun resolvePath(name: String, outdir: String, var31: String): String {
         var p = name
-        if (p.startsWith("\$PLUGINSDIR")) return cleanPath(p)
-        if (p.startsWith("\$INSTDIR")) return cleanPath(stripInst(p))
-        if (p.startsWith("\$_OUTDIR")) {
-            val t = stripInst(p.replace("\$_OUTDIR", var31))
+        if (p.startsWith(STR_PLUGINSDIR)) return cleanPath(p)
+        if (p.startsWith(STR_INSTDIR)) return cleanPath(stripInst(p))
+        if (p.startsWith(STR_OUTDIR)) {
+            val t = stripInst(p.replace(STR_OUTDIR, var31))
             return cleanPath(t)
         }
         val raw = if (outdir.isNotEmpty()) "$outdir\\$p" else p
@@ -631,7 +634,7 @@ object Nsis {
 
             if (cid == 11 && p1 != 0 && p2 == 0) {
                 val s = NsisStrings.decode(strData, strOff, p0)
-                val rawp = stripInst(s.replace("\$_OUTDIR", var31))
+                val rawp = stripInst(s.replace(STR_OUTDIR, var31))
                 outdir = rawp
                 var31 = outdir
             } else if (cid == 25 && p0 == 31) {
