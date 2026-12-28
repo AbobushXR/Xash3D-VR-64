@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="source_games_array">
+        <item>Half‑Life 2</item>
+        <item>Garry’s Mod</item>
+        <item>Counter‑Strike: Source</item>
+        <item>Day of Defeat: Source</item>
+        <item>Team Fortress 2</item>
+    </string-array>
+</resources>
